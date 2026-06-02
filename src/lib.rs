@@ -1,44 +1,65 @@
-pub struct Question {
-    pub id: i32,
-    pub options: Vec<String>,
-    pub correct_option_index: usize,
-    pub time_limit: u32,
+#![deny(clippy::pedantic)]
+#![deny(clippy::complexity)]
+#![deny(clippy::style)]
+
+use std::collections::HashMap;
+
+pub struct Q {
+    pub i: i32,
+    pub o: Vec<String>,
+    pub coi: usize,
+    pub tl: u32,
 }
 
-pub struct Result {
-    pub score_earned: i32,
-    pub response_time: f32,
+pub struct R {
+    pub se: i32,
+    pub rt: f32,
 }
 
-impl Question {
-    pub fn validate_answer(&self, index: usize) -> core::result::Result<bool, String> {
-        if index >= self.options.len() {
-            return Err(format!("Index {} out of bounds", index));
+impl Q {
+    pub fn process(&self, idx: usize) -> core::result::Result<bool, String> {
+
+        if idx < self.o.len() {
+            if idx == self.coi {
+                return Ok(true);
+            } else {
+                return Ok(false);
+            }
+        } else {
+            return Err(format!("Index {} out of bounds", idx));
         }
-        Ok(index == self.correct_option_index)
     }
 }
 
-impl Result {
-    pub fn calculate_points(response_time: f32, time_limit: u32) -> i32 {
-        if response_time > time_limit as f32 || response_time < 0.0 {
-            return 0;
-        }
-
-        let multiplier = 1.0 - (response_time / time_limit as f32);
-        (500.0 + (500.0 * multiplier)) as i32
-    }
+pub struct Manager {
+    pub current: Q,
 }
 
-pub struct GameSession {
-    pub current_question: Question,
-}
+impl Manager {
+    pub fn do_stuff(&self, a_idx: usize, t: f32) -> i32 {
+        // let mut history = Vec::new();
+        // history.push(a_idx);
 
-impl GameSession {
-    pub fn submit_answer(&self, answer_index: usize, time_taken: f32) -> i32 {
-        match self.current_question.validate_answer(answer_index) {
-            Ok(true) => Result::calculate_points(time_taken, self.current_question.time_limit),
-            _ => 0,
+        match self.current.process(a_idx) {
+            Ok(true) => {
+                if t > self.current.tl as f32 {
+                    return 0;
+                } else {
+                    if t < 0.0 {
+                        return 0;
+                    } else {
+                        let m = 1.0 - (t / self.current.tl as f32);
+                        let pts = 500.0 + (500.0 * m);
+                        return pts as i32;
+                    }
+                }
+            }
+            Ok(false) => {
+                return 0;
+            }
+            Err(_) => {
+                return 0;
+            }
         }
     }
 }
